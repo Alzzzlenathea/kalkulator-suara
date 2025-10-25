@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalkulator + Suara</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      height: 100vh;
+      background: radial-gradient(circle at 20% 20%, #1a1a2e, #0f3460, #16213e);
+      color: white;
+      overflow: hidden;
+    }
+    .math-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .math-formula {
+      position: absolute;
+      color: rgba(255, 255, 255, 0.15);
+      font-family: 'Courier New', monospace;
+      font-size: 18px;
+      white-space: nowrap;
+      animation: float linear infinite;
+    }
+    @keyframes float {
+      from {
+        transform: translateY(100vh) rotate(0deg);
+      }
+      to {
+        transform: translateY(-100vh) rotate(360deg);
+      }
+    }
+
+    .calculator {
+      width: 320px;
+      margin: 40px auto;
+      border: 1px solid #444;
+      border-radius: 15px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 1;
+    }
+    .display {
+      width: 100%;
+      height: 45px;
+      margin-bottom: 10px;
+      text-align: right;
+      padding: 8px;
+      font-size: 20px;
+      border: none;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-gap: 5px;
+      margin-bottom: 10px;
+    }
+    .button {
+      padding: 12px;
+      font-size: 18px;
+      cursor: pointer;
+      background-color: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 5px;
+      color: white;
+      transition: 0.2s;
+      user-select: none;
+    }
+    .button:hover {
+      background-color: rgba(255,255,255,0.4);
+    }
+    .button:active {
+      transform: scale(0.95);
+    }
+    .button.operator {
+      background-color: #f0a500;
+      color: #fff;
+    }
+    .button.operator:hover {
+      background-color: #d98e00;
+    }
+    .convert-btn, .music-btn, .voice-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 10px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.2s;
+    }
+    .music-btn {
+      background: #007bff;
+    }
+    .voice-btn {
+      background: #6f42c1;
+      margin-bottom: 5px;
+    }
+    .convert-btn:hover {
+      background: #218838;
+    }
+    .music-btn:hover {
+      background: #0056b3;
+    }
+    .voice-btn:hover {
+      background: #5a32a3;
+    }
+    .convert-btn:active, .music-btn:active, .voice-btn:active {
+      transform: scale(0.98);
+    }
+    .music-info {
+      background: rgba(255,255,255,0.1);
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 14px;
+      color: #ccc;
+    }
+    .history {
+      margin-top: 15px;
+      text-align: left;
+      max-height: 150px;
+      overflow-y: auto;
+      border-top: 1px solid #888;
+      padding-top: 10px;
+      font-size: 14px;
+      color: #eee;
+    }
+    .history h3 {
+      margin: 0 0 5px;
+      font-size: 16px;
+      text-align: center;
+    }
+    .clear-history {
+      display: block;
+      margin: 5px auto 10px;
+      padding: 5px 10px;
+      font-size: 14px;
+      cursor: pointer;
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 3px;
+      transition: 0.2s;
+    }
+    .clear-history:hover {
+      background: #b52a38;
+    }
+    .history-item {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid #555;
+      border-radius: 3px;
+      padding: 5px;
+      margin-bottom: 5px;
+    }
+    .voice-status {
+      font-size: 12px;
+      color: #90EE90;
+      margin-top: 5px;
+    }
+    .audio-warning {
+      background-color: rgba(255, 200, 0, 0.2);
+      border: 1px solid #ffc107;
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 12px;
+      color: #fff3cd;
+    }
+  </style>
+</head>
+<body>
+<div class="math-bg" id="mathBg"></div>
+
+<div class="calculator">
+  <input type="text" class="display" id="display" placeholder="0" disabled>
+  
+  <div class="buttons">
+    <div class="button" onclick="handleButtonClick('7', 'tujuh')">7</div>
+    <div class="button" onclick="handleButtonClick('8', 'delapan')">8</div>
+    <div class="button" onclick="handleButtonClick('9', 'sembilan')">9</div>
+    <div class="button operator" onclick="handleButtonClick('/', 'bagi')">/</div>
+    
+    <div class="button" onclick="handleButtonClick('4', 'empat')">4</div>
+    <div class="button" onclick="handleButtonClick('5', 'lima')">5</div>
+    <div class="button" onclick="handleButtonClick('6', 'enam')">6</div>
+    <div class="button operator" onclick="handleButtonClick('*', 'kali')">*</div>
+    
+    <div class="button" onclick="handleButtonClick('1', 'satu')">1</div>
+    <div class="button" onclick="handleButtonClick('2', 'dua')">2</div>
+    <div class="button" onclick="handleButtonClick('3', 'tiga')">3</div>
+    <div class="button operator" onclick="handleButtonClick('-', 'kurang')">-</div>
+    
+    <div class="button" onclick="handleButtonClick('0', 'nol')">0</div>
+    <div class="button" onclick="handleButtonClick('.', 'koma')">.</div>
+    <div class="button" onclick="handleEqual()">=</div>
+    <div class="button operator" onclick="handleButtonClick('+', 'tambah')">+</div>
+    
+    <div class="button" onclick="handleClear()" style="grid-column: span 2;">C</div>
+    <div class="button" onclick="handleBackspace()" style="grid-column: span 2; background-color: #dc3545;">⌫ DEL</div>
+  </div>
+
+  <button class="voice-btn" onclick="toggleVoice()">
+    <span id="voiceStatus">Aktifkan Suara</span>
+  </button>
+  <div class="voice-status" id="voiceInfo">Suara: Nonaktif</div>
+  
+  <button class="music-btn" onclick="toggleMusic()">
+    <span id="musicStatus">🎵 Putar Musik</span>
+  </button>
+  <button class="convert-btn" onclick="convertCurrency()">Konversi ke USD</button>
+
+  <div class="audio-warning" id="audioWarning">
+    ℹ️ Klik tombol musik untuk mengaktifkan musik latar
+  </div>
+
+  <div class="history" id="history">
+    <h3>Riwayat</h3>
+    <button class="clear-history" onclick="clearHistory()">Hapus Riwayat</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script>
+  // Inisialisasi rumus matematika bergerak
+  const mathBg = document.getElementById('mathBg');
+  const formulas = [
+    'π = 3.14159...',
+    'e = 2.71828...',
+    'a² + b² = c²',
+    '∫ f(x)dx',
+    '∑(n=1 to ∞)',
+    'E = mc²',
+    'sin²θ + cos²θ = 1',
+    'lim(x→∞)',
+    '√(x² + y²)',
+    'dy/dx',
+    'f(x) = mx + c',
+    'x = (-b ± √(b²-4ac))/2a',
+    'log₂(x)',
+    'tan(θ) = sin(θ)/cos(θ)',
+    'φ = (1+√5)/2',
+    'n! = n×(n-1)×...×1',
+    'Δy/Δx',
+    '∂f/∂x',
+    'Σx²',
+    'P(A|B) = P(B|A)×P(A)/P(B)',
+    'cos(2θ) = cos²θ - sin²θ',
+    'arctan(x)',
+    'sinh(x) = (eˣ - e⁻ˣ)/2',
+    '∇f(x,y,z)',
+    'det(A)',
+    '||v|| = √(v₁² + v₂²)',
+    'i² = -1',
+    'log(ab) = log(a) + log(b)',
+    'eⁱᵖ + 1 = 0',
+    '∫∫∫ f(x,y,z)dV'
+  ];
+
+  function createMathFormula() {
+    const formula = document.createElement('div');
+    formula.className = 'math-formula';
+    formula.textContent = formulas[Math.floor(Math.random() * formulas.length)];
+    formula.style.left = Math.random() * 100 + '%';
+    formula.style.fontSize = (12 + Math.random() * 12) + 'px';
+    formula.style.animationDuration = (15 + Math.random() * 20) + 's';
+    formula.style.animationDelay = Math.random() * 5 + 's';
+    formula.style.opacity = 0.1 + Math.random() * 0.15;
+    
+    mathBg.appendChild(formula);
+    
+    setTimeout(() => {
+      formula.remove();
+    }, parseFloat(formula.style.animationDuration) * 1000);
+  }
+
+  // Buat rumus matematika secara berkala
+  for (let i = 0; i < 15; i++) {
+    setTimeout(() => createMathFormula(), i * 1000);
+  }
+  
+  setInterval(() => {
+    if (mathBg.children.length < 20) {
+      createMathFormula();
+    }
+  }, 2000);
+
+  const display = document.getElementById('display');
+  const historyDiv = document.getElementById('history');
+  const voiceStatus = document.getElementById('voiceStatus');
+  const voiceInfo = document.getElementById('voiceInfo');
+  const audioWarning = document.getElementById('audioWarning');
+  const musicStatus = document.getElementById('musicStatus');
+
+  let voiceEnabled = false;
+  let currentExpression = '';
+  let shouldResetDisplay = false;
+  let audioInitialized = false;
+  let musicPlaying = false;
+  let synth;
+  let player;
+
+  const speechSynth = window.speechSynthesis;
+
+  // Inisialisasi Tone.js untuk musik latar
+  async function initAudio() {
+    if (!audioInitialized) {
+      try {
+        await Tone.start();
+        console.log('Audio context started');
+        
+        // Membuat synthesizer untuk musik latar
+        synth = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: 'sine' },
+          envelope: {
+            attack: 0.5,
+            decay: 0.3,
+            sustain: 0.8,
+            release: 1
+          }
+        }).toDestination();
+        
+        synth.volume.value = -10;
+        
+        audioInitialized = true;
+        audioWarning.style.display = 'none';
+        console.log('Audio initialized successfully');
+      } catch (e) {
+        console.log('Audio initialization error:', e);
+      }
+    }
+  }
+
+  // Melodi ambient yang menenangkan
+  function playBackgroundMusic() {
+    if (!synth) return;
+    
+    const melody = [
+      { note: 'C4', duration: '2n' },
+      { note: 'E4', duration: '2n' },
+      { note: 'G4', duration: '2n' },
+      { note: 'A4', duration: '2n' },
+      { note: 'G4', duration: '2n' },
+      { note: 'E4', duration: '2n' },
+      { note: 'D4', duration: '2n' },
+      { note: 'C4', duration: '1n' }
+    ];
+    
+    let currentNote = 0;
+    
+    const playNote = () => {
+      if (!musicPlaying) return;
+      
+      const { note, duration } = melody[currentNote];
+      synth.triggerAttackRelease(note, duration);
+      
+      currentNote = (currentNote + 1) % melody.length;
+      
+      const durationInSeconds = Tone.Time(duration).toSeconds();
+      setTimeout(playNote, durationInSeconds * 1000);
+    };
+    
+    playNote();
+  }
+
+  function speak(text) {
+    if (!voiceEnabled || !speechSynth) return;
+    
+    speechSynth.cancel();
+    
+    if (!('speechSynthesis' in window)) {
+      console.error('Browser tidak mendukung speechSynthesis');
+      return;
+    }
+    
+    setTimeout(() => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'id-ID';
+      utterance.rate = 0.9;
+      utterance.pitch = 1;
+      utterance.volume = 0.9;
+      
+      speechSynth.speak(utterance);
+    }, 100);
+  }
+
+  function toggleVoice() {
+    initAudio();
+    
+    voiceEnabled = !voiceEnabled;
+    if (voiceEnabled) {
+      voiceStatus.textContent = 'Matikan Suara';
+      voiceInfo.textContent = 'Suara: Aktif ✓';
+      voiceInfo.style.color = '#90EE90';
+      speak('Suara diaktifkan');
+    } else {
+      voiceStatus.textContent = 'Aktifkan Suara';
+      voiceInfo.textContent = 'Suara: Nonaktif';
+      voiceInfo.style.color = '#ff6b6b';
+      speechSynth.cancel();
+    }
+  }
+
+  async function toggleMusic() {
+    await initAudio();
+    
+    if (!musicPlaying) {
+      musicPlaying = true;
+      musicStatus.textContent = '⏸️ Hentikan Musik';
+      playBackgroundMusic();
+      speak('musik diputar');
+    } else {
+      musicPlaying = false;
+      musicStatus.textContent = '🎵 Putar Musik';
+      if (synth) {
+        synth.releaseAll();
+      }
+      speak('musik dihentikan');
+    }
+  }
+
+  // Format angka dengan pemisah ribuan
+  function formatNumber(num) {
+    let parts = num.toString().split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return parts.join(',');
+  }
+
+  // Hapus format untuk perhitungan
+  function unformatNumber(str) {
+    return str.replace(/\./g, '').replace(/,/g, '.');
+  }
+
+  function handleButtonClick(value, voiceText) {
+    initAudio();
+    
+    if (shouldResetDisplay) {
+      display.value = '';
+      currentExpression = '';
+      shouldResetDisplay = false;
+    }
+    
+    if (display.value === 'Error' || display.value.includes('USD')) {
+      display.value = '';
+      currentExpression = '';
+    }
+    
+    // Cegah multiple titik desimal
+    if (value === '.') {
+      const lastNumber = currentExpression.split(/[\+\-\*\/]/).pop();
+      if (lastNumber.includes('.')) {
+        return;
+      }
+    }
+    
+    currentExpression += value;
+    updateDisplay();
+    speak(voiceText);
+  }
+
+  function updateDisplay() {
+    // Split ekspresi berdasarkan operator
+    let parts = currentExpression.split(/([+\-*/])/);
+    let formattedExpression = '';
+    
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i].match(/[+\-*/]/)) {
+        formattedExpression += parts[i];
+      } else if (parts[i]) {
+        // Format angka jika bukan operator
+        let num = parts[i];
+        if (num.includes('.')) {
+          let [integer, decimal] = num.split('.');
+          formattedExpression += formatNumber(integer) + ',' + decimal;
+        } else {
+          formattedExpression += formatNumber(num);
+        }
+      }
+    }
+    
+    display.value = formattedExpression;
+  }
+
+  function handleClear() {
+    initAudio();
+    clearDisplay();
+    speak('hapus semua');
+  }
+
+  function handleBackspace() {
+    initAudio();
+    
+    if (display.value === 'Error' || display.value.includes('USD') || shouldResetDisplay) {
+      clearDisplay();
+      speak('hapus');
+      return;
+    }
+    
+    if (currentExpression.length > 0) {
+      currentExpression = currentExpression.slice(0, -1);
+      updateDisplay();
+      speak('hapus');
+    }
+  }
+
+  function clearDisplay() {
+    display.value = '';
+    currentExpression = '';
+    shouldResetDisplay = false;
+  }
+
+  function handleEqual() {
+    initAudio();
+    calculate();
+  }
+
+  function addHistory(entry) {
+    let item = document.createElement("div");
+    item.className = "history-item";
+    item.innerText = entry;
+    historyDiv.appendChild(item);
+    historyDiv.scrollTop = historyDiv.scrollHeight;
+  }
+
+  function clearHistory() {
+    initAudio();
+    let items = document.querySelectorAll(".history-item");
+    items.forEach(i => i.remove());
+    speak('riwayat dihapus');
+  }
+
+  function calculate() {
+    try {
+      if (!currentExpression) return;
+      
+      let result = Function('"use strict"; return (' + currentExpression + ')')();
+      
+      let parts = currentExpression.split(/([+\-*/])/);
+      let displayExpr = '';
+      
+      for (let i = 0; i < parts.length; i++) {
+        if (parts[i].match(/[+\-*/]/)) {
+          displayExpr += ' ' + parts[i] + ' ';
+        } else if (parts[i]) {
+          displayExpr += formatNumber(parts[i]);
+        }
+      }
+      
+      addHistory(displayExpr + " = " + formatNumber(result.toString()));
+      
+      currentExpression = result.toString();
+      display.value = formatNumber(result.toString());
+      shouldResetDisplay = true;
+      
+      // Ucapkan hasil
+      if (voiceEnabled) {
+        let resultText = result.toString();
+        if (resultText.includes('.')) {
+          let [integer, decimal] = resultText.split('.');
+          speak(`hasilnya ${integer} koma ${decimal}`);
+        } else {
+          speak(`hasilnya ${resultText}`);
+        }
+      }
+    } catch (error) {
+      display.value = 'Error';
+      currentExpression = '';
+      speak('terjadi kesalahan');
+    }
+  }
+
+  function convertCurrency() {
+    initAudio();
+    
+    let cleanValue = unformatNumber(display.value);
+    let amount = parseFloat(cleanValue);
+    
+    if (isNaN(amount)) {
+      display.value = "Input salah";
+      speak('input salah');
+      return;
+    }
+    
+    let rateUSD = 1 / 15000;
+    let result = (amount * rateUSD).toFixed(2);
+    let displayResult = "$" + formatNumber(result) + " USD";
+    
+    addHistory(formatNumber(amount.toString()) + " Rupiah ➝ " + displayResult);
+    display.value = displayResult;
+    currentExpression = '';
+    shouldResetDisplay = true;
+    
+    speak(`${amount} rupiah sama dengan ${result} dollar amerika`);
+  }
+
+  // Keyboard support
+  document.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') {
+      const numbers = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan'];
+      handleButtonClick(e.key, numbers[parseInt(e.key)]);
+    } else if (e.key === '+') {
+      handleButtonClick('+', 'tambah');
+    } else if (e.key === '-') {
+      handleButtonClick('-', 'kurang');
+    } else if (e.key === '*') {
+      handleButtonClick('*', 'kali');
+    } else if (e.key === '/') {
+      handleButtonClick('/', 'bagi');
+    } else if (e.key === '.') {
+      handleButtonClick('.', 'koma');
+    } else if (e.key === 'Enter' || e.key === '=') {
+      handleEqual();
+    } else if (e.key === 'Escape' || e.key.toLowerCase() === 'c') {
+      handleClear();
+    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      handleBackspace();
+    }
+  });
+</script>
+</body>
+</html>
